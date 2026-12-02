@@ -12,13 +12,13 @@ services:
   api:
     environment:
       KEYCLOAK_ISSUER_URI: https://${PUBLIC_HOST}/realms/online-shop
-      CORS_ALLOWED_ORIGINS: https://${REACT_HOST:?set REACT_HOST in .env},https://${ANGULAR_HOST:?set ANGULAR_HOST in .env},https://${VUE_HOST:?set VUE_HOST in .env}
+      CORS_ALLOWED_ORIGINS: https://${REACT_HOST:?set REACT_HOST in .env}
 
   ai:
     environment:
       KEYCLOAK_ISSUER_URI: https://${PUBLIC_HOST}/realms/online-shop
       MCP_RESOURCE_URI: https://${PUBLIC_HOST}/mcp
-      CORS_ALLOWED_ORIGINS: https://${REACT_HOST},https://${ANGULAR_HOST},https://${VUE_HOST}
+      CORS_ALLOWED_ORIGINS: https://${REACT_HOST}
 
   oauth2-proxy:
     environment:
@@ -41,7 +41,7 @@ services:
       - >-
         test -f /tls/fullchain.pem || openssl req -x509 -nodes -newkey rsa:2048 -days 30
         -keyout /tls/privkey.pem -out /tls/fullchain.pem -subj "/CN=${PUBLIC_HOST}"
-        -addext "subjectAltName=DNS:${PUBLIC_HOST},DNS:${REACT_HOST},DNS:${ANGULAR_HOST},DNS:${VUE_HOST}"
+        -addext "subjectAltName=DNS:${PUBLIC_HOST},DNS:${REACT_HOST}"
     volumes:
       - tls:/tls
 
@@ -57,8 +57,6 @@ services:
     environment:
       PUBLIC_HOST: ${PUBLIC_HOST}
       REACT_HOST: ${REACT_HOST}
-      ANGULAR_HOST: ${ANGULAR_HOST}
-      VUE_HOST: ${VUE_HOST}
     ports:
       - "443:443"
     volumes:
@@ -71,24 +69,8 @@ services:
         condition: service_completed_successfully
       client:
         condition: service_started
-      client-angular:
-        condition: service_started
-      client-vue:
-        condition: service_started
 
   client:
-    ports: !reset []
-    configs:
-      - source: client-config
-        target: /usr/share/nginx/html/config.json
-
-  client-angular:
-    ports: !reset []
-    configs:
-      - source: client-config
-        target: /usr/share/nginx/html/config.json
-
-  client-vue:
     ports: !reset []
     configs:
       - source: client-config

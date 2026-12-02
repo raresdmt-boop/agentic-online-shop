@@ -13,8 +13,6 @@ export type AssistantMode = 'real' | 'off'
 export interface Env {
   shop: string
   react: string
-  angular: string
-  vue: string
   assistant: AssistantMode
   https: boolean
   insecureTls: boolean
@@ -33,8 +31,6 @@ const shop = origin(process.env['SHOP_URL'] ?? 'http://localhost')
 export const env: Env = {
   shop,
   react: origin(process.env['REACT_URL'] ?? 'http://localhost:5173'),
-  angular: origin(process.env['ANGULAR_URL'] ?? 'http://localhost:4200'),
-  vue: origin(process.env['VUE_URL'] ?? 'http://localhost:5174'),
   assistant,
   https: shop.startsWith('https://'),
   insecureTls: process.env['INSECURE_TLS'] === '1',

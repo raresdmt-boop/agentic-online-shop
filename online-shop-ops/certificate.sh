@@ -9,8 +9,6 @@ if [ -f .env ]; then
 fi
 : "${PUBLIC_HOST:?set PUBLIC_HOST in .env}"
 : "${REACT_HOST:?set REACT_HOST in .env}"
-: "${ANGULAR_HOST:?set ANGULAR_HOST in .env}"
-: "${VUE_HOST:?set VUE_HOST in .env}"
 
 COMPOSE=(docker compose -f docker-compose.yaml -f docker-compose.server.yaml)
 DEPLOY_HOOK='cp "$RENEWED_LINEAGE/fullchain.pem" /tls/fullchain.pem && cp "$RENEWED_LINEAGE/privkey.pem" /tls/privkey.pem'
@@ -22,7 +20,7 @@ case "${1:-}" in
     STAGING=()
     [ "${CERTBOT_STAGING:-0}" = 1 ] && STAGING=(--staging)
     "${COMPOSE[@]}" run --rm -T certbot certonly --webroot -w /var/www/certbot \
-      --cert-name "$PUBLIC_HOST" -d "$PUBLIC_HOST" -d "$REACT_HOST" -d "$ANGULAR_HOST" -d "$VUE_HOST" \
+      --cert-name "$PUBLIC_HOST" -d "$PUBLIC_HOST" -d "$REACT_HOST" \
       "${CONTACT[@]}" --agree-tos --no-eff-email --non-interactive --force-renewal \
       --deploy-hook "$DEPLOY_HOOK" "${STAGING[@]}"
     ;;

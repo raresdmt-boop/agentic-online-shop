@@ -17,6 +17,6 @@ export default async function globalSetup(): Promise<void> {
     throw new Error(`ADMIN_EMAIL / ADMIN_PASSWORD were refused by Keycloak: ${String(error)}`)
   }
   console.log(
-    `target: ${env.shop} (react ${env.react}, angular ${env.angular}, vue ${env.vue}), assistant=${env.assistant}, run ${env.runId}`,
+    `target: ${env.shop} (react ${env.react}), assistant=${env.assistant}, run ${env.runId}`,
   )
 }

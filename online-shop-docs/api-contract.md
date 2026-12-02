@@ -1,6 +1,6 @@
 # online-shop — contractul API
 
-Contractul dintre `online-shop-api`, `online-shop-ai` și clienții (`online-shop-client-react` 5173, `online-shop-client-angular` 4200, `online-shop-client-vue` 5174), toți cu adresele citite la pornire din `/config.json`. Backend-ul (API, AI, Keycloak) are o singură intrare, nginx pe `http://localhost` (portul 80); căile rămân cele de mai jos, nginx nu taie prefixe. JSON peste tot, erori ca `ProblemDetail`. Pe un server cu HTTPS aceleași căi merg pe `https://shop.<ip-cu-liniuțe>.sslip.io`, iar clienții pe `react.`, `angular.` și `vue.` (README, „Pe un server cu HTTPS”).
+Contractul dintre `online-shop-api`, `online-shop-ai` și clientul (`online-shop-client-react` 5173), cu adresele citite la pornire din `/config.json`. Backend-ul (API, AI, Keycloak) are o singură intrare, nginx pe `http://localhost` (portul 80); căile rămân cele de mai jos, nginx nu taie prefixe. JSON peste tot, erori ca `ProblemDetail`. Pe un server cu HTTPS aceleași căi merg pe `https://shop.<ip-cu-liniuțe>.sslip.io`, iar clientul pe `react.` (README, „Pe un server cu HTTPS”).
 
 ## Erori
 
@@ -40,7 +40,7 @@ UserResponse  {id, email, fullName, roles: [string], authorities: [string]}
 
 Tokenul: RS256, emis de `http://localhost/realms/online-shop`. API-ul verifică semnătura și `iss`. Folosește `sub`, `email`, `name` și `realm_access.roles`; permisiunile se deduc din rol, în cod. `online-shop-ai` validează același token, față de același emitent.
 
-Clienții din realm: `online-shop-client` (public, PKCE, pentru cei trei clienți), `online-shop-cli` (public, cu parolă directă, pentru curl, Postman și teste), `online-shop-mcp-client` (public, PKCE, pentru aplicațiile MCP; redirect pe loopback `http://localhost/*` și `http://127.0.0.1/*`, orice port), `online-shop-mcp` (resursa serverului MCP, fără login propriu; poartă rolurile uneltelor), `online-shop-docs` (confidențial, pentru `oauth2-proxy` din fața documentației; redirect `http://localhost/oauth2/callback`) și `online-shop-swagger` (public, PKCE, pentru butonul „Authorize” din Swagger UI; redirect `http://localhost/swagger-ui/oauth2-redirect.html`):
+Clienții din realm: `online-shop-client` (public, PKCE, pentru clientul React), `online-shop-cli` (public, cu parolă directă, pentru curl, Postman și teste), `online-shop-mcp-client` (public, PKCE, pentru aplicațiile MCP; redirect pe loopback `http://localhost/*` și `http://127.0.0.1/*`, orice port), `online-shop-mcp` (resursa serverului MCP, fără login propriu; poartă rolurile uneltelor), `online-shop-docs` (confidențial, pentru `oauth2-proxy` din fața documentației; redirect `http://localhost/oauth2/callback`) și `online-shop-swagger` (public, PKCE, pentru butonul „Authorize” din Swagger UI; redirect `http://localhost/swagger-ui/oauth2-redirect.html`):
 
 ```bash
 curl -s -d grant_type=password -d client_id=online-shop-cli \

@@ -58,47 +58,9 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test
 
-  client-angular:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: online-shop-client-angular
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: "24"
-          cache: npm
-          cache-dependency-path: online-shop-client-angular/package-lock.json
-      - run: npm ci
-      - run: npm run lint
-      - run: npm test
-      - run: npm run build
-      - run: npx playwright install --with-deps chromium
-      - run: npx playwright test
-
-  client-vue:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: online-shop-client-vue
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: "24"
-          cache: npm
-          cache-dependency-path: online-shop-client-vue/package-lock.json
-      - run: npm ci
-      - run: npm run lint
-      - run: npm test
-      - run: npm run build
-      - run: npx playwright install --with-deps chromium
-      - run: npx playwright test
-
   images:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [api, ai, client, client-angular, client-vue]
+    needs: [api, ai, client]
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -112,12 +74,6 @@ jobs:
           - image: client
             context: online-shop-client-react
             dockerfile: online-shop-client-react/Dockerfile
-          - image: client-angular
-            context: online-shop-client-angular
-            dockerfile: online-shop-client-angular/Dockerfile
-          - image: client-vue
-            context: online-shop-client-vue
-            dockerfile: online-shop-client-vue/Dockerfile
     steps:
       - uses: actions/checkout@v5
       - uses: docker/setup-qemu-action@v3

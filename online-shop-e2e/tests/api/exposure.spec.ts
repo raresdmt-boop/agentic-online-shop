@@ -35,8 +35,6 @@ function hosts(): { label: string; url: string }[] {
   return [
     { label: 'shop', url: env.shop },
     { label: 'react', url: env.react },
-    { label: 'angular', url: env.angular },
-    { label: 'vue', url: env.vue },
   ]
 }
 
@@ -63,7 +61,7 @@ test('/admin/ și /realms/master dau 404 pe SHOP_URL', async () => {
   }
 })
 
-test('antetele de securitate apar o singură dată pe shop și pe cei trei clienți', async () => {
+test('antetele de securitate apar o singură dată pe shop și pe client', async () => {
   test.skip(!env.https, HTTPS_ONLY)
   const context = await request.newContext({ ignoreHTTPSErrors: env.insecureTls, maxRedirects: 0 })
   try {
@@ -83,7 +81,7 @@ test('antetele de securitate apar o singură dată pe shop și pe cei trei clien
   }
 })
 
-test('valorile antetelor de securitate pe cei trei clienți', async () => {
+test('valorile antetelor de securitate pe client', async () => {
   test.skip(!env.https, HTTPS_ONLY)
   const context = await request.newContext({ ignoreHTTPSErrors: env.insecureTls, maxRedirects: 0 })
   try {

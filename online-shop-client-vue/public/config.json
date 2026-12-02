@@ -1,7 +1,0 @@
-{
-  "apiUrl": "http://localhost",
-  "aiUrl": "http://localhost",
-  "keycloakUrl": "http://localhost",
-  "realm": "online-shop",
-  "clientId": "online-shop-client"
-}

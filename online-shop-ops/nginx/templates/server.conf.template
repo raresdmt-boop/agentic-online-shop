@@ -39,7 +39,7 @@ server {
 
 server {
     listen 80;
-    server_name ${PUBLIC_HOST} ${REACT_HOST} ${ANGULAR_HOST} ${VUE_HOST};
+    server_name ${PUBLIC_HOST} ${REACT_HOST};
 
     location /.well-known/acme-challenge/ {
         root /var/www/certbot;
@@ -81,34 +81,6 @@ server {
 
     location / {
         proxy_pass $client_upstream;
-        proxy_set_header Host $host;
-    }
-}
-
-server {
-    listen 443 ssl;
-    http2 on;
-    server_name ${ANGULAR_HOST};
-    include /etc/nginx/conf.d/snippets/security-headers.conf;
-
-    set $client_angular_upstream http://client-angular:80;
-
-    location / {
-        proxy_pass $client_angular_upstream;
-        proxy_set_header Host $host;
-    }
-}
-
-server {
-    listen 443 ssl;
-    http2 on;
-    server_name ${VUE_HOST};
-    include /etc/nginx/conf.d/snippets/security-headers.conf;
-
-    set $client_vue_upstream http://client-vue:80;
-
-    location / {
-        proxy_pass $client_vue_upstream;
         proxy_set_header Host $host;
     }
 }

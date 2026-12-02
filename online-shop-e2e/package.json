@@ -8,7 +8,7 @@
   },
   "scripts": {
     "test": "playwright test",
-    "test:clients": "playwright test --project=react --project=angular --project=vue",
+    "test:clients": "playwright test --project=react",
     "test:api": "playwright test --project=api",
     "report": "playwright show-report reports/html",
     "lint": "oxlint --deny-warnings",

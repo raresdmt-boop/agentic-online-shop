@@ -286,21 +286,6 @@ services:
       - api
       - ai
 
-  client-angular:
-    image: bogdandanielioan/agentic-online-shop-client-angular:2.0.0
-    restart: unless-stopped
-    ports:
-      - "4200:80"
-    depends_on:
-      - api
-
-  client-vue:
-    image: bogdandanielioan/agentic-online-shop-client-vue:2.0.0
-    restart: unless-stopped
-    ports:
-      - "5174:80"
-    depends_on:
-      - api
 
 configs:
   prometheus-targets:

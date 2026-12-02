@@ -1,14 +1,12 @@
 # online-shop
 
-Magazin online complet: API Spring Boot, serviciu AI (server MCP + asistent RAG) și trei clienți: React, Angular și Vue.
+Magazin online complet: API Spring Boot, serviciu AI (server MCP + asistent RAG) și un client React.
 
 | Folder | Ce e | Port |
 |---|---|---|
 | `online-shop-api/` | Spring Boot 4.1, Java 21, MySQL, Flyway, resource server Keycloak | 8080 (în rețeaua compose) |
 | `online-shop-ai/` | Spring AI: server MCP + asistent RAG pe pgvector, Claude | 8081 (în rețeaua compose) |
 | `online-shop-client-react/` | React + Vite + TypeScript + Tailwind + shadcn | 5173 |
-| `online-shop-client-angular/` | Angular (standalone + signals) | 4200 |
-| `online-shop-client-vue/` | Vue 3 + Vite + TypeScript | 5174 |
 | `online-shop-ops/` | docker compose cu tot sistemul (nginx, Keycloak, monitorizare) și realm-ul importat; un compose doar cu infrastructura, pentru `api` și `ai` din IDE; o suprapunere pentru un server cu HTTPS | 80 (443 pe server) |
 | `online-shop-docs/` | contractul API, features, documentele asistentului | — |
 
@@ -31,7 +29,7 @@ Toate serviciile persistente au `restart: unless-stopped`: după o repornire a s
 
 Backend-ul are o singură intrare, nginx pe portul 80 (`online-shop-ops/nginx/templates/`: `default.conf.template` e serverul, `backend.conf.template` rutele lui; căile nu se taie): `/api/` către API, `/api/assistant/`, `/mcp` și `/.well-known/oauth-protected-resource` către serviciul AI, `/swagger-ui.html` și `/v3/api-docs` către API doar după autentificarea la Keycloak (prin `oauth2-proxy`, vezi „Swagger”), `/oauth2/` către `oauth2-proxy`, `/grafana/` către Grafana (doar `ADMIN`, vezi „Monitorizare”), `/realms/`, `/resources/`, `/admin/` și `/.well-known/oauth-authorization-server` către Keycloak; doar `/` răspunde cu lista căilor, orice altă cale (inclusiv `/actuator/`, `/metrics`, `/V3/api-docs`) dă 404. Adresele `api` și `ai` vin din variabilele `API_UPSTREAM` și `AI_UPSTREAM` ale serviciului `nginx`. nginx rezolvă numele serviciilor la rulare, prin DNS-ul Docker (`resolver 127.0.0.11 valid=10s`, adresele ținute în variabile: `set $api_upstream …; proxy_pass $api_upstream;`), nu o singură dată la pornire: un serviciu recreat primește alt IP și nginx îl găsește în cel mult 10 secunde, fără reload, iar nginx pornește și dacă un serviciu nu e încă sus (cererile către el dau 502 până apare). `api`, `ai`, Keycloak, `oauth2-proxy` și toată monitorizarea nu își publică porturile pe gazdă; MySQL (3306) și pgvector (5433) rămân publicate pentru IDE.
 
-Imaginile `api`, `ai`, `client`, `client-angular` și `client-vue` vin din Docker Hub (`bogdandanielioan/agentic-online-shop-*`), iar `oauth2-proxy`, Prometheus, Grafana, Tempo, Loki și Alloy din registrele oficiale, cu taguri fixe; compose-ul nu construiește nimic.
+Imaginile `api`, `ai` și `client` vin din Docker Hub (`bogdandanielioan/agentic-online-shop-*`), iar `oauth2-proxy`, Prometheus, Grafana, Tempo, Loki și Alloy din registrele oficiale, cu taguri fixe; compose-ul nu construiește nimic.
 
 `KEYCLOAK_ADMIN` și `KEYCLOAK_ADMIN_PASSWORD` sunt contul de administrare al consolei Keycloak (http://localhost/admin/). `ANTHROPIC_API_KEY` poate rămâne goală: magazinul și serverul MCP merg, doar asistentul răspunde cu 503.
 
@@ -44,7 +42,7 @@ Conturile stau în Keycloak, realm `online-shop` (importat din `online-shop-ops/
 bash create-admin.sh <email> <parola> "<nume complet>"
 ```
 
-Verificare: http://localhost:5173 (client React), http://localhost:4200 (client Angular), http://localhost:5174 (client Vue), http://localhost/realms/online-shop (Keycloak), http://localhost/swagger-ui.html (documentația API, doar pentru `ADMIN`, vezi „Swagger”), http://localhost/grafana/ (monitorizarea, doar pentru `ADMIN`, vezi „Monitorizare”), http://localhost/ (lista căilor din nginx). Adresa publică a Keycloak este `http://localhost`, deci emitentul tokenurilor este `http://localhost/realms/online-shop`; cheile de semnare le citesc `api` și `ai` direct din rețeaua compose.
+Verificare: http://localhost:5173 (client React), http://localhost/realms/online-shop (Keycloak), http://localhost/swagger-ui.html (documentația API, doar pentru `ADMIN`, vezi „Swagger”), http://localhost/grafana/ (monitorizarea, doar pentru `ADMIN`, vezi „Monitorizare”), http://localhost/ (lista căilor din nginx). Adresa publică a Keycloak este `http://localhost`, deci emitentul tokenurilor este `http://localhost/realms/online-shop`; cheile de semnare le citesc `api` și `ai` direct din rețeaua compose.
 
 Rulezi `api` sau `ai` din IDE: vezi „Dezvoltare locală”.
 
@@ -56,20 +54,18 @@ Rulezi `api` sau `ai` din IDE: vezi „Dezvoltare locală”.
 |---|---|
 | `shop.<ip-cu-liniuțe>.sslip.io` | `/api/`, `/api/assistant/`, `/mcp`, `/.well-known/`, `/realms/`, `/swagger-ui.html`, `/grafana/` (ca în varianta locală) |
 | `react.<ip-cu-liniuțe>.sslip.io` | clientul React |
-| `angular.<ip-cu-liniuțe>.sslip.io` | clientul Angular |
-| `vue.<ip-cu-liniuțe>.sslip.io` | clientul Vue |
 
 Diferențele față de varianta locală (`http://localhost`, rămasă implicită și neschimbată):
 
 - portul 80 răspunde doar provocării ACME (`/.well-known/acme-challenge/`) și redirectează la https; orice alt nume sau adresa goală a IP-ului primește conexiune închisă;
 - Keycloak are `KC_HOSTNAME=https://shop…`, deci emitentul tokenurilor (`iss`), `KEYCLOAK_ISSUER_URI`, `MCP_RESOURCE_URI`, linkul „Authorize” din Swagger, `redirect` și cookie-ul `Secure` din `oauth2-proxy` și `root_url` din Grafana sunt pe adresa publică; cheile de semnare rămân pe rețeaua compose (`KEYCLOAK_JWK_SET_URI`);
-- CORS al `api` și `ai` primește cele trei origini publice (`https://react…`, `https://angular…`, `https://vue…`), nu valoarea din `.env`;
-- clienții nu își publică porturile (5173, 4200, 5174); nginx îi servește pe hosturile lor, iar `config.json` al fiecăruia îl pune compose-ul (adresele publice), fără să modifice imaginile;
+- CORS al `api` și `ai` primește originea publică (`https://react…`), nu valoarea din `.env`;
+- clientul nu își publică portul (5173); nginx îl servește pe hostul lui, iar `config.json` îl pune compose-ul (adresele publice), fără să modifice imaginile;
 - consola de administrare Keycloak (`/admin`) și realm-ul `master` (`/realms/master`) dau 404 din internet; administrarea merge de pe server, prin `docker compose exec keycloak /opt/keycloak/bin/kcadm.sh` (la fel scripturile din `keycloak/`);
 - MySQL și pgvector nu publică porturi;
-- nginx pune, pe `https://shop…`, `https://react…`, `https://angular…` și `https://vue…`, pe fiecare răspuns (și 404, 301, 302, răspunsurile proxiate, cu `always`), patru antete de securitate: `Strict-Transport-Security: max-age=31536000; includeSubDomains`, `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`. Fiecare apare o singură dată: nginx îl adaugă doar dacă serviciul din spate nu l-a trimis deja (`map` pe `$upstream_http_…` în `server.conf.template`, antetele în `security-headers.conf.template`, inclus în fiecare server de pe 443). Rămân deci ale serviciilor: `X-Frame-Options: DENY` și `Strict-Transport-Security` de la `api`/`ai`, `X-Frame-Options: SAMEORIGIN` și `Referrer-Policy: no-referrer` de la Keycloak, `X-Frame-Options: deny` de la Grafana. Paginile pe care Keycloak le trimite fără `X-Frame-Options` ca să poată fi încărcate în iframe-ul clienților (`login-status-iframe.html` și `3p-cookies/` din `/realms/<realm>/protocol/openid-connect/`) rămân fără el, nginx nu le adaugă unul. `silent-check-sso.html` al clienților e același-origin cu clientul, deci `SAMEORIGIN` nu îl blochează. HSTS există doar pe 443 (varianta locală pe `http://localhost` nu primește antetele nginx). Capcană la modificări: un `add_header` pus într-un `location` din aceste servere anulează antetele de la nivelul `server`; antetele noi se adaugă în `security-headers.conf.template`.
+- nginx pune, pe `https://shop…` și `https://react…`, pe fiecare răspuns (și 404, 301, 302, răspunsurile proxiate, cu `always`), patru antete de securitate: `Strict-Transport-Security: max-age=31536000; includeSubDomains`, `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`. Fiecare apare o singură dată: nginx îl adaugă doar dacă serviciul din spate nu l-a trimis deja (`map` pe `$upstream_http_…` în `server.conf.template`, antetele în `security-headers.conf.template`, inclus în fiecare server de pe 443). Rămân deci ale serviciilor: `X-Frame-Options: DENY` și `Strict-Transport-Security` de la `api`/`ai`, `X-Frame-Options: SAMEORIGIN` și `Referrer-Policy: no-referrer` de la Keycloak, `X-Frame-Options: deny` de la Grafana. Paginile pe care Keycloak le trimite fără `X-Frame-Options` ca să poată fi încărcate în iframe-ul clienților (`login-status-iframe.html` și `3p-cookies/` din `/realms/<realm>/protocol/openid-connect/`) rămân fără el, nginx nu le adaugă unul. `silent-check-sso.html` al clienților e același-origin cu clientul, deci `SAMEORIGIN` nu îl blochează. HSTS există doar pe 443 (varianta locală pe `http://localhost` nu primește antetele nginx). Capcană la modificări: un `add_header` pus într-un `location` din aceste servere anulează antetele de la nivelul `server`; antetele noi se adaugă în `security-headers.conf.template`.
 
-Security Group (EC2), intrări: `22/tcp` (SSH, doar de la IP-ul tău), `80/tcp` și `443/tcp` (de oriunde). Nimic altceva: nici 8180, 3306, 5433, 5173, 4200, 5174.
+Security Group (EC2), intrări: `22/tcp` (SSH, doar de la IP-ul tău), `80/tcp` și `443/tcp` (de oriunde). Nimic altceva: nici 8180, 3306, 5433, 5173.
 
 Pașii, pe un Ubuntu cu Docker instalat (`get.docker.com`), pentru IP-ul `13.63.154.151` (aceeași ordine pentru orice IP; folosește un Elastic IP, vezi „Capcane”):
 
@@ -86,7 +82,7 @@ bash keycloak/set-public-urls.sh
 bash create-admin.sh <email-admin> <parola-admin> "<nume complet>"
 ```
 
-1. `init-env.sh <ip> <email>` creează `.env` (emailul e opțional: cu `""` rămâne `CERTBOT_EMAIL=` gol; fără el Let's Encrypt nu îți trimite avertismente de expirare; dacă `.env` există deja, scriptul refuză, vezi „Pornire”): parolele și secretele generate, `COMPOSE_FILE=docker-compose.yaml:docker-compose.server.yaml` (de aici `docker compose` știe de ambele fișiere, în toate comenzile de mai jos), `PUBLIC_HOST=shop.13-63-154-151.sslip.io`, `REACT_HOST`, `ANGULAR_HOST`, `VUE_HOST`, `CERTBOT_EMAIL` (contactul Let's Encrypt, opțional) și `CERTBOT_STAGING=0`. Fără `.env` și fără `COMPOSE_FILE` poți rula la fel cu `docker compose -f docker-compose.yaml -f docker-compose.server.yaml …`. În `.env` completezi, dacă vrei asistentul, `ANTHROPIC_API_KEY`. Pentru o probă fără limitele Let's Encrypt pui `CERTBOT_STAGING=1` (certificatul nu e încrezut de browsere; apoi `CERTBOT_STAGING=0` și rulezi din nou `certificate.sh obtain`).
+1. `init-env.sh <ip> <email>` creează `.env` (emailul e opțional: cu `""` rămâne `CERTBOT_EMAIL=` gol; fără el Let's Encrypt nu îți trimite avertismente de expirare; dacă `.env` există deja, scriptul refuză, vezi „Pornire”): parolele și secretele generate, `COMPOSE_FILE=docker-compose.yaml:docker-compose.server.yaml` (de aici `docker compose` știe de ambele fișiere, în toate comenzile de mai jos), `PUBLIC_HOST=shop.13-63-154-151.sslip.io`, `REACT_HOST`, `CERTBOT_EMAIL` (contactul Let's Encrypt, opțional) și `CERTBOT_STAGING=0`. Fără `.env` și fără `COMPOSE_FILE` poți rula la fel cu `docker compose -f docker-compose.yaml -f docker-compose.server.yaml …`. În `.env` completezi, dacă vrei asistentul, `ANTHROPIC_API_KEY`. Pentru o probă fără limitele Let's Encrypt pui `CERTBOT_STAGING=1` (certificatul nu e încrezut de browsere; apoi `CERTBOT_STAGING=0` și rulezi din nou `certificate.sh obtain`).
 2. `docker compose up -d --wait` pornește tot (vezi „Pornire”). Serviciul unic `tls-placeholder` pune un certificat self-signed de 30 de zile în volumul `tls`, ca nginx să poată porni înainte să existe certificatul real; până la pasul 3 browserul avertizează.
 3. `certificate.sh obtain` (cu `CERTBOT_EMAIL` gol folosește `--register-unsafely-without-email`, altfel `--email`) cere un singur certificat pentru cele patru nume (certbot în container, metoda webroot, provocarea trece prin nginx pe portul 80), îl copiază în volumul `tls` și reîncarcă nginx. Cere ca DNS-ul sslip.io să rezolve (automat) și ca 80 să fie deschis în Security Group.
 4. `set-public-urls.sh` pune în Keycloak adresele publice (redirect URIs, web origins, post-logout) pe clienții `online-shop-client`, `-docs`, `-swagger`, `-grafana`, `-mcp-client` (la `-mcp-client` rămân și bucla locală `http://localhost/*` și `http://127.0.0.1/*`, pentru Claude Code de pe laptop). Se poate rula de câte ori vrei.
@@ -118,7 +114,7 @@ curl -s -H "Authorization: Bearer $TOKEN" https://$S/api/users/me
 SHOP_EMAIL=<email-admin> SHOP_PASSWORD=<parola-admin> KEYCLOAK_URL=https://$S MCP_URL=https://$S/mcp bash probe-mcp.sh
 ```
 
-Rezultate așteptate: `301` către `https://…/api/products`; emitentul `https://shop.13-63-154-151.sslip.io/realms/online-shop`; `200`; `404`; `404`; `location: https://…/oauth2/start?rd=/swagger-ui.html`; `config.json` cu adresele `https://shop…`; cele patru antete de securitate, fiecare o dată; `404` la `/actuator`; `/api/users/me` cu rolurile `ADMIN`; cele cinci unelte MCP. Apoi, în browser: `https://react.13-63-154-151.sslip.io`, butonul „Autentificare”, și la fel pe `angular.` și `vue.`.
+Rezultate așteptate: `301` către `https://…/api/products`; emitentul `https://shop.13-63-154-151.sslip.io/realms/online-shop`; `200`; `404`; `404`; `location: https://…/oauth2/start?rd=/swagger-ui.html`; `config.json` cu adresele `https://shop…`; cele patru antete de securitate, fiecare o dată; `404` la `/actuator`; `/api/users/me` cu rolurile `ADMIN`; cele cinci unelte MCP. Apoi, în browser: `https://react.13-63-154-151.sslip.io`, butonul „Autentificare”.
 
 Ce e public pe un astfel de server:
 
@@ -268,11 +264,9 @@ La `api` pornit din IDE (8080), documentația cere același token de admin în `
 cd online-shop-api && mvn verify
 cd online-shop-ai && mvn verify
 cd online-shop-client-react && npm ci && npm run lint && npm test && npm run build && npx playwright test
-cd online-shop-client-angular && npm ci && npm run lint && npm test && npm run build && npx playwright test
-cd online-shop-client-vue && npm ci && npm run lint && npm test && npm run build && npx playwright test
 ```
 
-Testele de integrare (`*IT`) pornesc MySQL, pgvector și Keycloak (cu realm-ul de test din `src/test/resources/keycloak/`) în Docker, prin Testcontainers; tokenurile sunt reale, luate de la Keycloak. Playwright pornește fiecare client pe un port de test propriu (React 5178, Angular 4201, Vue 5176), cu API-ul mock-uit.
+Testele de integrare (`*IT`) pornesc MySQL, pgvector și Keycloak (cu realm-ul de test din `src/test/resources/keycloak/`) în Docker, prin Testcontainers; tokenurile sunt reale, luate de la Keycloak. Playwright pornește clientul pe un port de test propriu (React 5178), cu API-ul mock-uit.
 
 ## Testele cap-coadă (`online-shop-e2e`)
 
@@ -281,29 +275,28 @@ Suita `online-shop-e2e/` (Playwright + TypeScript, proiect Node separat) ruleaz�
 | Variabilă | Implicit | Ce e |
 |---|---|---|
 | `SHOP_URL` | `http://localhost` | backend, Keycloak, Swagger, Grafana, MCP |
-| `REACT_URL`, `ANGULAR_URL`, `VUE_URL` | `http://localhost:5173`, `:4200`, `:5174` | cei trei clienți |
+| `REACT_URL` | `http://localhost:5173` | clientul React |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | fără (obligatorii) | un cont `ADMIN` din realm (`create-admin.sh`) |
 | `ASSISTANT` | `off` | `off`: UI-ul arată un mesaj lizibil (răspunsul 503 e simulat în browser, fără apel plătit); `real`: o întrebare pe client, apel plătit |
 | `WORKERS`, `INSECURE_TLS` | `2`, – | procese paralele; `INSECURE_TLS=1` pentru certificate de probă (`CERTBOT_STAGING=1`) |
 
-Proiectele Playwright: `react`, `angular`, `vue` (aceleași 20 de teste de client pe cele trei adrese: catalog, cont nou, login, reload, logout, eșec la schimbul codului, coș și comandă, 409, `/forbidden`, CRUD de admin, asistent), `ui` (Swagger, Grafana cu Loki și Tempo, cookie-uri) și `api` (fără browser: MCP, reguli de acces, expunere). Fiecare client de test are contul lui (`e2e-<timestamp>-…@example.com`, înregistrat prin pagina Keycloak), produsele sunt `e2e-…` și se șterg la final; testele doar-https se sar pe `http://localhost`, cu motivul afișat la sfârșitul rulării. Fiecare test de browser pică la orice eroare de consolă, cerere eșuată, cerere către alt port sau origine și conținut mixt.
+Proiectele Playwright: `react` (20 de teste de client: catalog, cont nou, login, reload, logout, eșec la schimbul codului, coș și comandă, 409, `/forbidden`, CRUD de admin, asistent), `ui` (Swagger, Grafana cu Loki și Tempo, cookie-uri) și `api` (fără browser: MCP, reguli de acces, expunere). Fiecare client de test are contul lui (`e2e-<timestamp>-…@example.com`, înregistrat prin pagina Keycloak), produsele sunt `e2e-…` și se șterg la final; testele doar-https se sar pe `http://localhost`, cu motivul afișat la sfârșitul rulării. Fiecare test de browser pică la orice eroare de consolă, cerere eșuată, cerere către alt port sau origine și conținut mixt.
 
 ```bash
 cd online-shop-e2e && npm ci
 export ADMIN_EMAIL=<email-admin> ADMIN_PASSWORD=<parola-admin>
 npm test                # toate proiectele
-npm run test:clients    # react + angular + vue
+npm run test:clients    # react
 npm run test:api        # fără browser
 npm run report          # raportul HTML (reports/html; REPORTS_DIR=<folder> pentru rulări în paralel)
 ```
 
-Pe serverul public (cele patru hosturi sslip.io, înregistrarea de conturi trebuie să fie deschisă în realm; `ASSISTANT=off` nu costă nimic):
+Pe serverul public (cele două hosturi sslip.io, înregistrarea de conturi trebuie să fie deschisă în realm; `ASSISTANT=off` nu costă nimic):
 
 ```bash
 cd online-shop-e2e
 IP=13-63-154-151
 SHOP_URL=https://shop.$IP.sslip.io REACT_URL=https://react.$IP.sslip.io \
-ANGULAR_URL=https://angular.$IP.sslip.io VUE_URL=https://vue.$IP.sslip.io \
 ADMIN_EMAIL=<email-admin> ADMIN_PASSWORD=<parola-admin> ASSISTANT=off npm test
 ```
 
@@ -362,13 +355,9 @@ docker buildx build --platform linux/amd64,linux/arm64 --push \
   -t bogdandanielioan/agentic-online-shop-ai:2.0.0 -f online-shop-ai/Dockerfile .
 docker buildx build --platform linux/amd64,linux/arm64 --push \
   -t bogdandanielioan/agentic-online-shop-client:2.0.0 online-shop-client-react
-docker buildx build --platform linux/amd64,linux/arm64 --push \
-  -t bogdandanielioan/agentic-online-shop-client-angular:2.0.0 online-shop-client-angular
-docker buildx build --platform linux/amd64,linux/arm64 --push \
-  -t bogdandanielioan/agentic-online-shop-client-vue:2.0.0 online-shop-client-vue
 ```
 
-Versiunea imaginilor e tagul din `docker-compose.yaml`; la o versiune nouă se schimbă acolo, apoi se pune tagul git. Imaginile celor trei clienți citesc adresele API-ului, ale serviciului AI și ale Keycloak la pornire, din `/config.json`; nu există variabile de build. Pe server se montează un `config.json` propriu peste `/usr/share/nginx/html/config.json` (`docker-compose.server.yaml` o face, vezi „Pe un server cu HTTPS”).
+Versiunea imaginilor e tagul din `docker-compose.yaml`; la o versiune nouă se schimbă acolo, apoi se pune tagul git. Imaginea clientului citește adresele API-ului, ale serviciului AI și ale Keycloak la pornire, din `/config.json`; nu există variabile de build. Pe server se montează un `config.json` propriu peste `/usr/share/nginx/html/config.json` (`docker-compose.server.yaml` o face, vezi „Pe un server cu HTTPS”).
 
 Actualizarea unei stive pornite, după o versiune nouă: `docker compose pull && docker compose up -d --wait` recreează doar serviciile cu imagine nouă; nu mai e nevoie de `nginx -s reload`, fiindcă nginx rezolvă numele serviciilor la rulare (vezi „Pornire”). Excepție: dacă s-au schimbat șabloanele din `online-shop-ops/nginx/templates/` (fișiere montate în container, pe care compose nu le urmărește), nginx se recreează o dată: `docker compose up -d --force-recreate nginx`.
 
@@ -378,8 +367,6 @@ Pentru o rulare locală din sursă construiești imaginile pentru platforma ta, 
 docker build -t bogdandanielioan/agentic-online-shop-api:2.0.0 online-shop-api
 docker build -t bogdandanielioan/agentic-online-shop-ai:2.0.0 -f online-shop-ai/Dockerfile .
 docker build -t bogdandanielioan/agentic-online-shop-client:2.0.0 online-shop-client-react
-docker build -t bogdandanielioan/agentic-online-shop-client-angular:2.0.0 online-shop-client-angular
-docker build -t bogdandanielioan/agentic-online-shop-client-vue:2.0.0 online-shop-client-vue
 cd online-shop-ops && docker compose up -d
 ```
 
