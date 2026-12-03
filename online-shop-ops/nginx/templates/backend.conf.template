@@ -17,10 +17,16 @@
     add_header X-Request-Id $correlation_id always;
 
     location /api/assistant/ {
+        limit_req zone=assistant burst=10 nodelay;
+        limit_req_status 429;
+        error_page 429 = @rate_limited;
         proxy_pass $ai_upstream;
     }
 
     location ~ ^/mcp(/.*)?$ {
+        limit_req zone=api burst=100 nodelay;
+        limit_req_status 429;
+        error_page 429 = @rate_limited;
         proxy_pass $ai_upstream;
         proxy_buffering off;
         proxy_read_timeout 3600s;

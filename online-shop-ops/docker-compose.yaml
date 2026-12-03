@@ -279,6 +279,7 @@ services:
       API_UPSTREAM: http://api:8080
       AI_UPSTREAM: http://ai:8081
       API_RATE_LIMIT: ${API_RATE_LIMIT:-50r/s}
+      ASSISTANT_RATE_LIMIT: ${ASSISTANT_RATE_LIMIT:-20r/m}
     ports:
       - "80:80"
       - "5173:5173"
