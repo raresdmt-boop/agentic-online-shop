@@ -51,7 +51,7 @@ services:
       - backend
 
   api:
-    image: bogdandanielioan/agentic-online-shop-api:2.0.0
+    image: bogdandanielioan/agentic-online-shop-api:2.1.0
     restart: unless-stopped
     environment:
       DB_URL: jdbc:mysql://mysql:3306/online_shop
@@ -99,7 +99,7 @@ services:
       - backend
 
   ai:
-    image: bogdandanielioan/agentic-online-shop-ai:2.0.0
+    image: bogdandanielioan/agentic-online-shop-ai:2.1.0
     restart: unless-stopped
     environment:
       DB_URL: jdbc:postgresql://pgvector:5432/online_shop_ai
@@ -302,7 +302,7 @@ services:
       - backend
 
   client:
-    image: bogdandanielioan/agentic-online-shop-client:2.0.0
+    image: bogdandanielioan/agentic-online-shop-client:2.1.0
     restart: unless-stopped
     depends_on:
       - api
