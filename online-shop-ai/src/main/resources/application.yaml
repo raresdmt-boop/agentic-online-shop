@@ -41,6 +41,10 @@ spring:
 server:
   port: ${PORT:8081}
 
+logging:
+  pattern:
+    correlation: "[%X{traceId:-}-%X{spanId:-}] [%X{requestId:-}] "
+
 management:
   endpoints:
     web:

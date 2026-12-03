@@ -3,6 +3,7 @@ package ro.mycode.onlineshop.ai.shop;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.headerDoesNotExist;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
@@ -12,6 +13,7 @@ import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.slf4j.MDC;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -46,6 +48,7 @@ class ShopApiClientTest {
     @AfterEach
     void clearContext() {
         SecurityContextHolder.clearContext();
+        MDC.clear();
     }
 
     @Test
@@ -98,6 +101,37 @@ class ShopApiClientTest {
 
         // Assert
         assertThat(order.customerEmail()).isEqualTo("ana@example.com");
+    }
+
+    @Test
+    void forwardsTheRequestIdOfTheCurrentRequest() {
+        // Arrange
+        MDC.put("requestId", "req-123");
+        server.expect(requestTo("http://shop/api/categories"))
+                .andExpect(header("X-Request-Id", "req-123"))
+                .andRespond(withSuccess("[]", MediaType.APPLICATION_JSON));
+
+        // Act
+        List<CategoryResponse> categories = client.listCategories();
+
+        // Assert
+        assertThat(categories).isEmpty();
+        server.verify();
+    }
+
+    @Test
+    void sendsNoRequestIdHeaderOutsideARequest() {
+        // Arrange
+        server.expect(requestTo("http://shop/api/categories"))
+                .andExpect(headerDoesNotExist("X-Request-Id"))
+                .andRespond(withSuccess("[]", MediaType.APPLICATION_JSON));
+
+        // Act
+        List<CategoryResponse> categories = client.listCategories();
+
+        // Assert
+        assertThat(categories).isEmpty();
+        server.verify();
     }
 
     @Test

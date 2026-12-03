@@ -3,6 +3,7 @@ package ro.mycode.onlineshop.ai.shop;
 import java.util.List;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.MDC;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.core.Authentication;
@@ -15,6 +16,7 @@ import ro.mycode.onlineshop.ai.shop.dto.OrderResponse;
 import ro.mycode.onlineshop.ai.shop.dto.PageResponse;
 import ro.mycode.onlineshop.ai.shop.dto.ProductResponse;
 import ro.mycode.onlineshop.ai.system.AppProperties;
+import ro.mycode.onlineshop.ai.system.RequestIdFilter;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -29,6 +31,13 @@ public class ShopApiClient {
     public ShopApiClient(RestClient.Builder builder, AppProperties properties, JsonMapper jsonMapper) {
         this.restClient = builder
                 .baseUrl(properties.shop().apiUrl())
+                .requestInterceptor((request, body, execution) -> {
+                    String requestId = MDC.get(RequestIdFilter.MDC_KEY);
+                    if (requestId != null) {
+                        request.getHeaders().set(RequestIdFilter.HEADER, requestId);
+                    }
+                    return execution.execute(request, body);
+                })
                 .defaultStatusHandler(status -> status.is4xxClientError() || status.is5xxServerError(), (request, response) -> {
                     int status = response.getStatusCode().value();
                     JsonNode detail = jsonMapper.readTree(response.getBody()).path("detail");

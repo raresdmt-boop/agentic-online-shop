@@ -32,6 +32,10 @@ server:
   port: ${PORT:8080}
   forward-headers-strategy: framework
 
+logging:
+  pattern:
+    correlation: "[%X{traceId:-}-%X{spanId:-}] [%X{requestId:-}] "
+
 management:
   endpoints:
     web:
