@@ -5,11 +5,15 @@ services:
     extends:
       file: docker-compose.yaml
       service: mysql
+    ports:
+      - "3306:3306"
 
   pgvector:
     extends:
       file: docker-compose.yaml
       service: pgvector
+    ports:
+      - "5433:5432"
 
   keycloak:
     extends:
@@ -61,11 +65,17 @@ services:
       AI_PORT: ${AI_PORT:-8081}
     volumes:
       - ./nginx/templates/local-upstreams.conf.template:/etc/nginx/templates/local-upstreams.conf.template:ro
+    ports: !override
+      - "80:80"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on: !override
       - keycloak
       - oauth2-proxy
+
+networks:
+  edge:
+  backend:
 
 configs:
   prometheus-targets:

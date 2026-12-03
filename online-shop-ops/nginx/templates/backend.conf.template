@@ -13,6 +13,8 @@
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto $scheme;
     proxy_set_header X-Forwarded-Host $http_host;
+    proxy_set_header X-Request-Id $correlation_id;
+    add_header X-Request-Id $correlation_id always;
 
     location /api/assistant/ {
         proxy_pass $ai_upstream;
@@ -33,7 +35,15 @@
     }
 
     location /api/ {
+        limit_req zone=api burst=100 nodelay;
+        limit_req_status 429;
+        error_page 429 = @rate_limited;
         proxy_pass $api_upstream;
+    }
+
+    location @rate_limited {
+        default_type application/problem+json;
+        return 429 '{"title":"Too Many Requests","status":429,"detail":"Rate limit exceeded"}';
     }
 
     location /oauth2/ {
@@ -71,6 +81,7 @@
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_set_header X-Forwarded-Host $http_host;
+        proxy_set_header X-Request-Id $correlation_id;
         proxy_set_header Authorization "Bearer $admin_token";
     }
 

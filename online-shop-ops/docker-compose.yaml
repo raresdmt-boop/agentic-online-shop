@@ -9,8 +9,6 @@ services:
       MYSQL_USER: ${DB_USERNAME}
       MYSQL_PASSWORD: ${DB_PASSWORD}
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
-    ports:
-      - "3306:3306"
     volumes:
       - mysql-data:/var/lib/mysql
     healthcheck:
@@ -18,6 +16,8 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+    networks:
+      - backend
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.4
@@ -47,6 +47,8 @@ services:
       timeout: 5s
       retries: 40
       start_period: 20s
+    networks:
+      - backend
 
   api:
     image: bogdandanielioan/agentic-online-shop-api:2.0.0
@@ -76,6 +78,8 @@ services:
         condition: service_healthy
       alloy:
         condition: service_started
+    networks:
+      - backend
 
   pgvector:
     image: pgvector/pgvector:pg17
@@ -84,8 +88,6 @@ services:
       POSTGRES_DB: online_shop_ai
       POSTGRES_USER: ${AI_DB_USERNAME}
       POSTGRES_PASSWORD: ${AI_DB_PASSWORD}
-    ports:
-      - "5433:5432"
     volumes:
       - pgvector-data:/var/lib/postgresql/data
     healthcheck:
@@ -93,6 +95,8 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+    networks:
+      - backend
 
   ai:
     image: bogdandanielioan/agentic-online-shop-ai:2.0.0
@@ -128,6 +132,8 @@ services:
         condition: service_healthy
       alloy:
         condition: service_started
+    networks:
+      - backend
 
   oauth2-proxy:
     image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6
@@ -164,6 +170,8 @@ services:
     depends_on:
       keycloak:
         condition: service_healthy
+    networks:
+      - backend
 
   prometheus:
     image: prom/prometheus:v3.16.0
@@ -185,6 +193,8 @@ services:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus-data:/prometheus
     mem_limit: 256m
+    networks:
+      - backend
 
   tempo:
     image: grafana/tempo:2.10.10
@@ -199,6 +209,8 @@ services:
       - ./tempo/tempo.yaml:/etc/tempo/tempo.yaml:ro
       - tempo-data:/var/tempo
     mem_limit: 256m
+    networks:
+      - backend
 
   loki:
     image: grafana/loki:3.7.11
@@ -212,6 +224,8 @@ services:
       - ./loki/loki.yaml:/etc/loki/loki.yaml:ro
       - loki-data:/loki
     mem_limit: 256m
+    networks:
+      - backend
 
   alloy:
     image: grafana/alloy:v1.22.0
@@ -233,6 +247,8 @@ services:
       - tempo
       - loki
     mem_limit: 200m
+    networks:
+      - backend
 
   grafana:
     image: grafana/grafana:13.3.2
@@ -253,6 +269,8 @@ services:
       - tempo
       - loki
     mem_limit: 512m
+    networks:
+      - backend
 
   nginx:
     image: nginx:1.29-alpine
@@ -260,9 +278,12 @@ services:
     environment:
       API_UPSTREAM: http://api:8080
       AI_UPSTREAM: http://ai:8081
+      API_RATE_LIMIT: ${API_RATE_LIMIT:-50r/s}
     ports:
       - "80:80"
+      - "5173:5173"
     volumes:
+      - ./nginx/templates/edge.conf.template:/etc/nginx/templates/edge.conf.template:ro
       - ./nginx/templates/default.conf.template:/etc/nginx/templates/default.conf.template:ro
       - ./nginx/templates/backend.conf.template:/etc/nginx/templates/snippets/backend.conf.template:ro
     depends_on:
@@ -276,16 +297,22 @@ services:
         condition: service_started
       grafana:
         condition: service_started
+    networks:
+      - edge
+      - backend
 
   client:
     image: bogdandanielioan/agentic-online-shop-client:2.0.0
     restart: unless-stopped
-    ports:
-      - "5173:80"
     depends_on:
       - api
       - ai
+    networks:
+      - edge
 
+networks:
+  edge:
+  backend:
 
 configs:
   prometheus-targets:
